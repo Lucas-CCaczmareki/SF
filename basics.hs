@@ -200,3 +200,10 @@ bigStepB (And b1 b2)
 bigStepB (Or b1 b2)
     | bigStepB b1 == True = True
     | otherwise = bigStepB b2
+
+-- let ... in ... serve pra criar um nome temporário dentro de uma expressão
+-- o nome definido no let só existe dentro do in. O nome do let pode se referir à uma chamada de função
+exemploLet :: Int -> Int
+exemploLet x =
+    let y = 5
+    in x + y
