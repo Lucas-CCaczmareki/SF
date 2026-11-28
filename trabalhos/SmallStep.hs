@@ -102,15 +102,77 @@ smallStepE (Mult e1 e2,mem) =           -- mult1
     let (el,meml) = smallStepE (e1,mem)
     in (Mult el e2, meml)
 
+-- --------------------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------------
+-- IMPLEMENTACAO FDS TEMPORARIA PRA EU CONSEGUIR TESTAR DPS VOU APAGAR!!!!
+smallStepE (Sub (Num n1) (Num n2), mem) = (Num (n1 - n2), mem) -- sub3
+
+smallStepE (Sub (Num n) e, mem) =                              -- sub2
+    let (el, meml) = smallStepE (e, mem)
+    in (Sub (Num n) el, meml)
+
+smallStepE (Sub e1 e2, mem) =                                  -- sub1
+    let (el, meml) = smallStepE (e1, mem)
+    in (Sub el e2, meml)
+
+-- IMPLEMENTACAO FODASE DA SEMANTICA BOOLEANA
+smallStepB :: (B,Memoria) -> (B, Memoria)
+
+-- Not
+smallStepB (Not TRUE, mem)  = (FALSE, mem)
+smallStepB (Not FALSE, mem) = (TRUE, mem)
+smallStepB (Not b, mem) =
+    let (bl, meml) = smallStepB (b, mem)
+    in (Not bl, meml)
+
+-- And (avalia a esquerda primeiro)
+smallStepB (And TRUE b2, mem)  = (b2, mem)
+smallStepB (And FALSE b2, mem) = (FALSE, mem)
+smallStepB (And b1 b2, mem) =
+    let (bl, meml) = smallStepB (b1, mem)
+    in (And bl b2, meml)
+
+-- Or (avalia a esquerda primeiro)
+smallStepB (Or TRUE b2, mem)  = (TRUE, mem)
+smallStepB (Or FALSE b2, mem) = (b2, mem)
+smallStepB (Or b1 b2, mem) =
+    let (bl, meml) = smallStepB (b1, mem)
+    in (Or bl b2, meml)
+
+-- Leq (compara duas expressões aritméticas)
+smallStepB (Leq (Num n1) (Num n2), mem) = (if n1 <= n2 then TRUE else FALSE, mem)
+smallStepB (Leq (Num n) e2, mem) =
+    let (el, meml) = smallStepE (e2, mem)
+    in (Leq (Num n) el, meml)
+smallStepB (Leq e1 e2, mem) =
+    let (el, meml) = smallStepE (e1, mem)
+    in (Leq el e2, meml)
+
+-- Igual
+smallStepB (Igual (Num n1) (Num n2), mem) = (if n1 == n2 then TRUE else FALSE, mem)
+smallStepB (Igual (Num n) e2, mem) =
+    let (el, meml) = smallStepE (e2, mem)
+    in (Igual (Num n) el, meml)
+smallStepB (Igual e1 e2, mem) =
+    let (el, meml) = smallStepE (e1, mem)
+    in (Igual el e2, meml)    
+-- --------------------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------------
+
+
 -- celina implementou
 -- smallStepE (Sub e1 e2,mem)              =
 
 -- --------------------------------------------------------------------------------------
 -- semântica booleana
-smallStepB :: (B,Memoria) -> (B, Memoria)
-smallStepB (Not b, mem) -- ta errado é só p/ n dar erro enquanto eu faço a semantica de comandos, pd trocar
-    | b == TRUE = (FALSE, mem)
-    | otherwise = (TRUE, mem)
+-- smallStepB :: (B,Memoria) -> (B, Memoria)
 -- smallStepB (And b1 b2,s )  =
 -- smallStepB (Or b1 b2,s )  =
 -- smallStepB (Leq e1 e2, s) =
@@ -183,9 +245,38 @@ smallStepC (DuplaAtrib (Var x) (Var y) e1 e2, mem) =
     in (DuplaAtrib (Var x) (Var y) el e2, meml)
 -- ------------------------------------------
 
+-- ------------------------------------------
+-- AtribCond b (Var v1) e1 e2: se b for verdade, então faz v1:e1, se B for falso faz v1:=e2
 
--- AtribCond B E E E --- AtribCond b (Var v1) e1 e2: se b for verdade, então faz v1:e1, se B for falso faz v1:=e2
--- Swap E E -- swap(x,y): troca o conteúdo das variáveis x e y 
+-- nesse caso b é TRUE e foi desenvolvendo E1 até ser um Num
+smallStepC (AtribCond TRUE (Var v1) (Num n1) e2, mem) = (Skip, mudaVar mem v1 n1)
+-- nesse caso b é FALSE e foi desenvolvendo e2
+smallStepC (AtribCond FALSE (Var v1) e1 (Num n2), mem) = (Skip, mudaVar mem v1 n2)
+
+-- TRUE (b já desenvolvido) dá um passo em E1
+smallStepC (AtribCond TRUE (Var v1) e1 e2, mem) =
+    let (el, meml) = smallStepE(e1, mem)
+    in (AtribCond TRUE (Var v1) el e2, meml)    
+
+-- FALSE (b ja desenvolvido) dá um passo em E2
+smallStepC (AtribCond FALSE (Var v1) e1 e2, mem) =
+    let (el, meml) = smallStepE(e2, mem)
+    in (AtribCond FALSE (Var v1) e1 el, meml)    
+
+-- casos aonde aonde o booleano ainda não foi desenvolvido
+smallStepC (AtribCond b (Var v1) e1 e2, mem) =
+    let (bl, meml) = smallStepB(b, mem)
+    in (AtribCond bl (Var v1) e1 e2, meml)
+-- ------------------------------------------
+
+-- ------------------------------------------
+-- swap(x,y): troca o conteúdo das variáveis x e y 
+smallStepC (Swap (Var x) (Var y), mem) = 
+    let temp = procuraVar mem y
+    in (Skip, mudaVar (mudaVar mem y (procuraVar mem x)) x temp)
+-- ------------------------------------------
+
+-- deixei esses 2 pra tu pegar o jeito na smallStepC celina
 -- Unless B C C   ---- Unless B C1 C2: se B avalia para falso, então executa C1, caso contrário, executa C2
 -- Assert B C     --- caso B avalie para True então executa C. Caso contrário, não faz nada
 
@@ -196,58 +287,44 @@ smallStepC (DuplaAtrib (Var x) (Var y) e1 e2, mem) =
 --- Interpretador para Expressões Aritméticas:
 isFinalE :: E -> Bool
 isFinalE (Num n) = True
-isFinalE _       = False
+isFinalE _       = False -- o _ significa TUDO, ou seja, n é um Num n, retorna False
 
-
-interpretadorE :: (E,Memoria) -> (E, Memoria)
+-- a lógica é que se chegou no final da expressão retorna.
+-- se não, continua avançando 1 passo no smallstep
+interpretadorE :: (E, Memoria) -> (E, Memoria)
 interpretadorE (e,s) = if (isFinalE e) then (e,s) else interpretadorE (smallStepE (e,s))
 
+-- mesma lógica do interpetador de expressões aritméticas pros 2 seguintes
 --- Interpretador para expressões booleanas
-
-
 isFinalB :: B -> Bool
 isFinalB TRUE    = True
 isFinalB FALSE   = True
 isFinalB _       = False
 
--- Descomentar quanto a função smallStepB estiver implementada:
-
---interpretadorB :: (B,Memoria) -> (B, Memoria)
---interpretadorB (b,s) = if (isFinalB b) then (b,s) else interpretadorB (smallStepB (b,s))
-
+interpretadorB :: (B,Memoria) -> (B, Memoria)
+interpretadorB (b,s) = if (isFinalB b) then (b,s) else interpretadorB (smallStepB (b,s))
 
 -- Interpretador da Linguagem Imperativa
-
 isFinalC :: C -> Bool
 isFinalC Skip    = True
 isFinalC _       = False
 
--- Descomentar quando a função smallStepC estiver implementada:
-
---interpretadorC :: (C,Memoria) -> (C, Memoria)
---interpretadorC (c,s) = if (isFinalC c) then (c,s) else interpretadorC (smallStepC (c,s))
+interpretadorC :: (C,Memoria) -> (C, Memoria)
+interpretadorC (c,s) = if (isFinalC c) then (c,s) else interpretadorC (smallStepC (c,s))
 
 
---------------------------------------
----
---- Exemplos de programas para teste
----
---- O ALUNO DEVE IMPLEMENTAR EXEMPLOS DE PROGRAMAS QUE USEM 
---- OS COMANDOS NOVOS PRINCIPALMENTE O TRATAMENTO DE EXCEÇÕES
+-- --------------------------------------------------------------------------------------
 --
+-- Exemplos de programas para teste
+--
+-- O ALUNO DEVE IMPLEMENTAR EXEMPLOS DE PROGRAMAS QUE USEM 
+-- OS COMANDOS NOVOS PRINCIPALMENTE O TRATAMENTO DE EXCEÇÕES
+-- --------------------------------------------------------------------------------------
 
 exSigma2 :: Memoria
 exSigma2 = [("x",3), ("y",0), ("z",0)]
 
-
----
---- O progExp1 é um programa que usa apenas a semântica das expressões aritméticas. Esse
---- programa já é possível rodar com a implementação que fornecida:
-
-progExp1 :: E
-progExp1 = Soma (Num 3) (Soma (Var "x") (Var "y"))
-
----
+-- --------------------------------------------------------------------------------------
 --- para rodar:
 -- A função smallStepE anda apenas um passo na avaliação da Expressão
 
@@ -264,15 +341,83 @@ progExp1 = Soma (Num 3) (Soma (Var "x") (Var "y"))
 -- *Main> interpretadorE (progExp1 , exSigma2)
 -- (Num 6,[("x",3),("y",0),("z",0)])
 
-
 --- Para rodar os próximos programas é necessário primeiro implementar as regras que faltam
 --- e descomentar os respectivos interpretadores
+--- O progExp1 é um programa que usa apenas a semântica das expressões aritméticas. Esse
+--- programa já é possível rodar com a implementação que fornecida:
+-- --------------------------------------------------------------------------------------
+progExp1 :: E
+progExp1 = Soma (Num 3) (Soma (Var "x") (Var "y"))
+
+-- --------------------------------------------------------------------------------------
+-- IMPLEMENTAÇÃO DOS PROGRAMAS DE EXEMPLO USANDO COMANDOS NOVOS
+memTeste :: Memoria
+memTeste = [("x", 0), ("y", 2), ("bool", 1), ("counter", 4)]
+
+-- TESTA SEVENTIMES
+-- sevenTimesNot: inverte bool 7 vezes (1 -> 0 -> 1 -> 0 -> 1 -> 0 -> 1 -> 0)
+-- *Main> interpretadorC (sevenTimesNot, memTeste)
+-- (Skip,[("x",0),("y",2),("bool",0),("counter",4)])
+sevenTimesNot :: C
+sevenTimesNot = SevenTimes (AtribCond (Igual (Var "bool") (Num 1)) -- testa se a Var bool é 1(TRUE)
+                                  (Var "bool") -- indica a variável q a gente vai atribuir
+                                  (Num 0)  -- se for TRUE, atribui o valor 0
+                                  (Num 1)) -- se for FALSE, atribui o valor 1
+
+-- TESTA DOWHILE
+-- doWhile_1LeqCounter: roda o corpo enquanto 1 <= counter (4 iterações)
+-- x sobe de 0 até 4, counter desce de 4 até 0
+-- *Main> interpretadorC (doWhile_1LeqCounter, memTeste)
+-- (Skip,[("x",4),("y",2),("bool",1),("counter",0)])
+doWhile_1LeqCounter :: C
+doWhile_1LeqCounter = DoWhile (Seq (Atrib (Var "x") (Soma (Var "x") (Num 1)))             -- soma 1 em x 
+                          (Atrib (Var "counter") (Sub (Var "counter") (Num 1)))) -- diminui 1 em counter
+                     (Leq (Num 1) (Var "counter")) -- enquanto 1 <= counter
+
+-- TESTA DUPLA ATRIB
+-- resetVars: x e y recebem 0
+-- *Main> interpretadorC (resetVars, memTeste)
+-- (Skip,[("x",0),("y",0),("bool",1),("counter",4)])
+resetVars :: C
+resetVars = DuplaAtrib (Var "x") (Var "y") (Num 0) (Num 0)
+
+-- TESTA ATRIBCOND
+-- ifBoolPutX: bool == 1, então x recebe 999
+-- *Main> interpretadorC (ifBoolPutX, memTeste)
+-- (Skip,[("x",999),("y",2),("bool",1),("counter",4)])
+ifBoolPutX :: C
+ifBoolPutX = AtribCond (Igual (Var "bool") (Num 1)) -- testa se a var 1 é igual a true (equivalente Num 1)
+                       (Var "x") -- coloca o conteúdo na variável X
+                       (Num 999) -- se for verdadeiro, coloca 999
+                       (Num 0)   -- se for falso, zera a variável
+
+-- TESTA SWAP
+-- swapXandCounter: troca x (0) e counter (4)
+-- *Main> interpretadorC (swapXandCounter, memTeste)
+-- (Skip,[("x",4),("y",2),("bool",1),("counter",0)])
+swapXandCounter :: C
+swapXandCounter = Swap (Var "x") (Var "counter")
+
+-- testando uma combinação de programas
+-- progCombinado: ifBoolPutX -> swapXandCounter -> doWhile_1LeqCounter
+-- 1) x = 999
+-- 2) troca: x = 4, counter = 999
+-- 3) doWhile roda 999 vezes: x = 4 + 999 = 1003, counter = 0
+-- *Main> interpretadorC (progCombinado, memTeste)
+-- (Skip,[("x",1003),("y",2),("bool",1),("counter",0)])
+progCombinado :: C
+progCombinado = Seq (Seq ifBoolPutX swapXandCounter) doWhile_1LeqCounter
+
+-- celina assume daq
+-- Unless
+
+-- Assert
 
 
----
+
+-- --------------------------------------------------------------------------------------
+
 --- Exemplos de expressões booleanas:
-
-
 teste1 :: B
 teste1 = (Leq (Soma (Num 3) (Num 3))  (Mult (Num 2) (Num 3)))
 
@@ -280,9 +425,7 @@ teste2 :: B
 teste2 = (Leq (Soma (Var "x") (Num 3))  (Mult (Num 2) (Num 3)))
 
 
----
 -- Exemplos de Programas Imperativos:
-
 testec1 :: C
 testec1 = (Seq (Seq (Atrib (Var "z") (Var "x")) (Atrib (Var "x") (Var "y"))) 
                (Atrib (Var "y") (Var "z")))
