@@ -101,82 +101,80 @@ smallStepE (Mult (Num n) e, mem) =      -- mult2
 smallStepE (Mult e1 e2,mem) =           -- mult1
     let (el,meml) = smallStepE (e1,mem)
     in (Mult el e2, meml)
-
--- --------------------------------------------------------------------------------------
--- --------------------------------------------------------------------------------------
--- --------------------------------------------------------------------------------------
--- --------------------------------------------------------------------------------------
--- --------------------------------------------------------------------------------------
--- IMPLEMENTACAO FDS TEMPORARIA PRA EU CONSEGUIR TESTAR DPS VOU APAGAR!!!!
-smallStepE (Sub (Num n1) (Num n2), mem) = (Num (n1 - n2), mem) -- sub3
-
-smallStepE (Sub (Num n) e, mem) =                              -- sub2
-    let (el, meml) = smallStepE (e, mem)
-    in (Sub (Num n) el, meml)
-
-smallStepE (Sub e1 e2, mem) =                                  -- sub1
-    let (el, meml) = smallStepE (e1, mem)
-    in (Sub el e2, meml)
-
--- IMPLEMENTACAO FODASE DA SEMANTICA BOOLEANA
-smallStepB :: (B,Memoria) -> (B, Memoria)
-
--- Not
-smallStepB (Not TRUE, mem)  = (FALSE, mem)
-smallStepB (Not FALSE, mem) = (TRUE, mem)
-smallStepB (Not b, mem) =
-    let (bl, meml) = smallStepB (b, mem)
-    in (Not bl, meml)
-
--- And (avalia a esquerda primeiro)
-smallStepB (And TRUE b2, mem)  = (b2, mem)
-smallStepB (And FALSE b2, mem) = (FALSE, mem)
-smallStepB (And b1 b2, mem) =
-    let (bl, meml) = smallStepB (b1, mem)
-    in (And bl b2, meml)
-
--- Or (avalia a esquerda primeiro)
-smallStepB (Or TRUE b2, mem)  = (TRUE, mem)
-smallStepB (Or FALSE b2, mem) = (b2, mem)
-smallStepB (Or b1 b2, mem) =
-    let (bl, meml) = smallStepB (b1, mem)
-    in (Or bl b2, meml)
-
--- Leq (compara duas expressões aritméticas)
-smallStepB (Leq (Num n1) (Num n2), mem) = (if n1 <= n2 then TRUE else FALSE, mem)
-smallStepB (Leq (Num n) e2, mem) =
-    let (el, meml) = smallStepE (e2, mem)
-    in (Leq (Num n) el, meml)
-smallStepB (Leq e1 e2, mem) =
-    let (el, meml) = smallStepE (e1, mem)
-    in (Leq el e2, meml)
-
--- Igual
-smallStepB (Igual (Num n1) (Num n2), mem) = (if n1 == n2 then TRUE else FALSE, mem)
-smallStepB (Igual (Num n) e2, mem) =
-    let (el, meml) = smallStepE (e2, mem)
-    in (Igual (Num n) el, meml)
-smallStepB (Igual e1 e2, mem) =
-    let (el, meml) = smallStepE (e1, mem)
-    in (Igual el e2, meml)    
--- --------------------------------------------------------------------------------------
--- --------------------------------------------------------------------------------------
--- --------------------------------------------------------------------------------------
--- --------------------------------------------------------------------------------------
--- --------------------------------------------------------------------------------------
 -- --------------------------------------------------------------------------------------
 
+-- --------------------------------------------------------------------------------------
+smallStepE (Sub (Num n1) (Num n2), s) = (Num (n1 - n2), s)
 
--- celina implementou
--- smallStepE (Sub e1 e2,mem)              =
+smallStepE (Sub (Num n) e, s) = 
+   let (el, sl) = smallStepE (e, s)
+   in (Sub (Num n) el, sl)
+
+smallStepE (Sub e1 e2, s) = 
+   let (el, sl) = smallStepE (e1, s) 
+   in (Sub el e2, sl)
+-- --------------------------------------------------------------------------------------
 
 -- --------------------------------------------------------------------------------------
 -- semântica booleana
--- smallStepB :: (B,Memoria) -> (B, Memoria)
--- smallStepB (And b1 b2,s )  =
--- smallStepB (Or b1 b2,s )  =
--- smallStepB (Leq e1 e2, s) =
+smallStepB :: (B,Memoria) -> (B, Memoria)
+
+smallStepB (Not TRUE, s) = (FALSE, s)
+
+smallStepB (Not FALSE, s) = (TRUE, s)
+
+smallStepB (Not b, s) = 
+   let (bl, sl) = smallStepB(b, s)
+   in (Not bl, sl)
+-- --------------------------------------------------------------------------------------
+
+-- --------------------------------------------------------------------------------------
+smallStepB (And FALSE b, s) = (FALSE, s)
+
+smallStepB (And TRUE b, s) = smallStepB(b, s)
+
+smallStepB (And b1 b2, s) =
+   let (bl, sl) = smallStepB(b1, s)
+   in (And bl b2, sl)
+-- --------------------------------------------------------------------------------------
+
+-- --------------------------------------------------------------------------------------
+smallStepB (Or TRUE b, s) = (TRUE, s)
+
+smallStepB (Or FALSE b, s) = smallStepB(b, s)
+
+smallStepB (Or b1 b2, s) =
+   let (bl, sl) = smallStepB(b1, s)
+   in (Or bl b2, sl)
+-- --------------------------------------------------------------------------------------
+
+-- --------------------------------------------------------------------------------------
+smallStepB (Leq (Num n1) (Num n2), s) 
+    | (n1 <= n2) = (TRUE, s) 
+    | otherwise = (FALSE, s)
+
+smallStepB (Leq (Num n) e, s) = 
+   let (el, sl) = smallStepE(e, s)
+   in (Leq (Num n) el, sl)
+
+smallStepB (Leq e1 e2, s) = 
+   let (el, sl) = smallStepE(e1, s)
+   in (Leq el e2, sl)
+-- --------------------------------------------------------------------------------------
+
+-- --------------------------------------------------------------------------------------
 -- smallStepB (Igual e1 e2, s) = -- recebe duas expressões aritméticas e devolve um valor booleano dizendo se são iguais
+smallStepB (Igual (Num n1) (Num n2), s)
+    | (n1 == n2) = (TRUE, s)
+    | otherwise = (FALSE, s)
+
+smallStepB (Igual (Num n) e, s) = 
+   let (el, sl) = smallStepE(e, s)
+   in (Igual (Num n) el, sl)
+   
+smallStepB (Igual e1 e2, s) = 
+   let (el, sl) = smallStepE(e1, s)
+   in (Igual el e2, sl)
 -- --------------------------------------------------------------------------------------
 
 -- --------------------------------------------------------------------------------------
@@ -276,9 +274,26 @@ smallStepC (Swap (Var x) (Var y), mem) =
     in (Skip, mudaVar (mudaVar mem y (procuraVar mem x)) x temp)
 -- ------------------------------------------
 
--- deixei esses 2 pra tu pegar o jeito na smallStepC celina
--- Unless B C C   ---- Unless B C1 C2: se B avalia para falso, então executa C1, caso contrário, executa C2
+-- ------------------------------------------
+-- unless B C1 C2: se B avalia para falso, então executa C1, caso contrário, executa C2
+smallStepC (Unless TRUE c1 c2, s) = (c2, s)
+
+smallStepC (Unless FALSE c1 c2, s) = (c1, s)
+
+smallStepC (Unless b c1 c2, s) = 
+    let (bl, sl) = smallStepB(b, s)
+    in (Unless bl c1 c2, sl)
+-- ------------------------------------------
+
+-- ------------------------------------------
 -- Assert B C     --- caso B avalie para True então executa C. Caso contrário, não faz nada
+smallStepC (Assert TRUE c, s) = (c, s)
+
+smallStepC (Assert FALSE c, s) = (Skip, s)
+
+smallStepC (Assert b c, s) = 
+    let (bl, sl) = smallStepB(b, s)
+    in (Assert bl c, sl)
 
 ----------------------
 --  INTERPRETADORES
@@ -408,11 +423,24 @@ swapXandCounter = Swap (Var "x") (Var "counter")
 progCombinado :: C
 progCombinado = Seq (Seq ifBoolPutX swapXandCounter) doWhile_1LeqCounter
 
--- celina assume daq
--- Unless
+-- TESTA UNLESS
+-- unless_LeqX: se x (0) <= 2 então y = y + 10(12) e x = 20, se não y = y - 1 (1)
+-- *Main> interpretadorC (unless_LeqX, memTeste)
+-- (Skip,[("x",20),("y",12),("bool",1),("counter",4)])
+unless_LeqX :: C
+unless_LeqX = (Unless (Leq (Var "x") (Num 2))
+                            (Atrib (Var "y") (Sub (Var "y") (Num 1)))
+                            (Seq (Atrib (Var "y") (Soma (Var "y") (Num 10)))
+                                 (Atrib (Var "x") (Num 20))))
 
--- Assert
-
+-- TESTA ASSERT
+-- assert_IgualY: se y(2) == 2, y = y +5 e troca x e y
+-- *Main> interpretadorC (assert_IgualY, memTeste)
+-- (Skip,[("x",7),("y",0),("bool",1),("counter",4)])
+assert_IgualY :: C
+assert_IgualY = (Assert (Igual (Num 2) (Var "y"))
+                            (Seq (Atrib (Var "y") (Soma (Var "y") (Num 5)))
+                                 (Swap (Var "x") (Var "y"))))
 
 
 -- --------------------------------------------------------------------------------------
