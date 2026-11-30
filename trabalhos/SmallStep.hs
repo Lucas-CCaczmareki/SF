@@ -375,9 +375,9 @@ memTeste = [("x", 0), ("y", 2), ("bool", 1), ("counter", 4)]
 -- (Skip,[("x",0),("y",2),("bool",0),("counter",4)])
 sevenTimesNot :: C
 sevenTimesNot = SevenTimes (AtribCond (Igual (Var "bool") (Num 1)) -- testa se a Var bool é 1(TRUE)
-                                  (Var "bool") -- indica a variável q a gente vai atribuir
-                                  (Num 0)  -- se for TRUE, atribui o valor 0
-                                  (Num 1)) -- se for FALSE, atribui o valor 1
+                                      (Var "bool") -- indica a variável q a gente vai atribuir
+                                      (Num 0)      -- se for TRUE, atribui o valor 0
+                                      (Num 1))     -- se for FALSE, atribui o valor 1
 
 -- TESTA DOWHILE
 -- doWhile_1LeqCounter: roda o corpo enquanto 1 <= counter (4 iterações)
@@ -386,8 +386,8 @@ sevenTimesNot = SevenTimes (AtribCond (Igual (Var "bool") (Num 1)) -- testa se a
 -- (Skip,[("x",4),("y",2),("bool",1),("counter",0)])
 doWhile_1LeqCounter :: C
 doWhile_1LeqCounter = DoWhile (Seq (Atrib (Var "x") (Soma (Var "x") (Num 1)))             -- soma 1 em x 
-                          (Atrib (Var "counter") (Sub (Var "counter") (Num 1)))) -- diminui 1 em counter
-                     (Leq (Num 1) (Var "counter")) -- enquanto 1 <= counter
+                                   (Atrib (Var "counter") (Sub (Var "counter") (Num 1)))) -- diminui 1 em counter
+                              (Leq (Num 1) (Var "counter")) -- enquanto 1 <= counter
 
 -- TESTA DUPLA ATRIB
 -- resetVars: x e y recebem 0
@@ -423,17 +423,17 @@ swapXandCounter = Swap (Var "x") (Var "counter")
 progCombinado :: C
 progCombinado = Seq (Seq ifBoolPutX swapXandCounter) doWhile_1LeqCounter
 
--- TESTA UNLESS
+-- TESTA UNLESS (se false faz c1 senao c2)
 -- unless_LeqX: se x (0) <= 2 então y = y + 10(12) e x = 20, se não y = y - 1 (1)
 -- *Main> interpretadorC (unless_LeqX, memTeste)
 -- (Skip,[("x",20),("y",12),("bool",1),("counter",4)])
 unless_LeqX :: C
 unless_LeqX = (Unless (Leq (Var "x") (Num 2))
-                            (Atrib (Var "y") (Sub (Var "y") (Num 1)))
-                            (Seq (Atrib (Var "y") (Soma (Var "y") (Num 10)))
+                            (Atrib (Var "y") (Sub (Var "y") (Num 1)))        -- c2
+                            (Seq (Atrib (Var "y") (Soma (Var "y") (Num 10))) -- c1
                                  (Atrib (Var "x") (Num 20))))
 
--- TESTA ASSERT
+-- TESTA ASSERT (se true faz c, se n nada)
 -- assert_IgualY: se y(2) == 2, y = y +5 e troca x e y
 -- *Main> interpretadorC (assert_IgualY, memTeste)
 -- (Skip,[("x",7),("y",0),("bool",1),("counter",4)])
